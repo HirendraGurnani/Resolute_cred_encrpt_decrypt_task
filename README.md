@@ -50,7 +50,7 @@ A full-stack MERN application built using React, TypeScript, Node.js, Express, a
 ## 1. Clone Repository
 
 ```bash
-git clone <your-github-repo-url>
+git clone https://github.com/HirendraGurnani/Resolute_cred_encrpt_decrypt_task.git
 ```
 
 ---
@@ -133,13 +133,13 @@ http://localhost:5173
 
 # API Routes
 
-| Method | Route | Description |
-|--------|--------|-------------|
-| POST | `/api/register` | Register Student |
-| POST | `/api/login` | Login Student |
-| GET | `/api/students` | Get All Students |
-| PUT | `/api/student/:id` | Update Student |
-| DELETE | `/api/student/:id` | Delete Student |
+| Method |       Route        |    Description   |
+|--------|--------------------|------------------|
+| POST   | `/api/register`    | Register Student |
+| POST   | `/api/login`       | Login Student    |
+| GET    | `/api/students`    | Get All Students |
+| PUT    | `/api/student/:id` | Update Student   |
+| DELETE | `/api/student/:id` | Delete Student   |
 
 ---
 

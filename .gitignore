@@ -1,0 +1,7 @@
+# Ignore .env and node_modules for server/src
+/server/src/.env
+/server/src/node_modules/
+
+# Ignore .env and node_modules for client
+/client/.env
+/client/node_modules/
