@@ -273,7 +273,7 @@ const StudentForm = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-lg"
+                    className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-lg cursor-pointer"
                   >
                     {loading ? "Registering..." : "Register Student"}
                   </button>
