@@ -1,60 +1,61 @@
 import CryptoJS from "crypto-js";
 
-const FRONTEND_SECRET = process.env.FRONTEND_SECRET || "";
-const BACKEND_SECRET = process.env.BACKEND_SECRET || "";
+const BACKEND_SECRET =
+  process.env.BACKEND_SECRET || "";
 
-// decrypt data received from frontend
-export const decryptFrontendData = (encryptedData: string) => {
-  try {
-    const bytes = CryptoJS.AES.decrypt(
-      encryptedData,
+const FRONTEND_SECRET =
+  process.env.FRONTEND_SECRET || "";
+
+// frontend field values encryption
+
+// Encrypt single field for frontend transport
+export const encryptFrontendField = (
+  value: string
+): string => {
+  return CryptoJS.AES.encrypt(
+    value,
+    FRONTEND_SECRET
+  ).toString();
+};
+
+// Decrypt frontend encrypted field
+export const decryptFrontendField = (
+  encryptedValue: string
+): string => {
+  const bytes =
+    CryptoJS.AES.decrypt(
+      encryptedValue,
       FRONTEND_SECRET
     );
 
-    const decryptedData = bytes.toString(CryptoJS.enc.Utf8);
-
-    return JSON.parse(decryptedData);
-  } catch (error) {
-    throw new Error("Frontend decryption failed");
-  }
+  return bytes.toString(
+    CryptoJS.enc.Utf8
+  );
 };
 
-// encrypt data before storing in db
-export const encryptBackendData = (data: unknown): string => {
-  try {
-    return CryptoJS.AES.encrypt(
-      JSON.stringify(data),
-      BACKEND_SECRET
-    ).toString();
-  } catch (error) {
-    throw new Error("Backend encryption failed");
-  }
+// backend field value encryption
+
+// Encrypt field before MongoDB storage
+export const encryptBackendField = (
+  value: string
+): string => {
+  return CryptoJS.AES.encrypt(
+    value,
+    BACKEND_SECRET
+  ).toString();
 };
 
-// decrypt data fetched from db
-export const decryptBackendData = (encryptedData: string) => {
-  try {
-    const bytes = CryptoJS.AES.decrypt(
-      encryptedData,
+// Decrypt MongoDB field
+export const decryptBackendField = (
+  encryptedValue: string
+): string => {
+  const bytes =
+    CryptoJS.AES.decrypt(
+      encryptedValue,
       BACKEND_SECRET
     );
 
-    const decryptedData = bytes.toString(CryptoJS.enc.Utf8);
-
-    return JSON.parse(decryptedData);
-  } catch (error) {
-    throw new Error("Backend decryption failed");
-  }
-};
-
-// encrypting data again before sending to frontend
-export const encryptFrontendData = (data: unknown): string => {
-  try {
-    return CryptoJS.AES.encrypt(
-      JSON.stringify(data),
-      FRONTEND_SECRET
-    ).toString();
-  } catch (error) {
-    throw new Error("Frontend encryption failed");
-  }
+  return bytes.toString(
+    CryptoJS.enc.Utf8
+  );
 };

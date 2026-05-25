@@ -2,15 +2,26 @@ import { useState } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import api from "../services/api";
-import { encryptData, decryptData } from "../utils/crypto";
+import { encryptField } from "../utils/crypto";
+import type { LoginPayload } from "../types/student";
+import { useDispatch } from "react-redux";
+
+import { useNavigate } from "react-router-dom";
+
+import type { AppDispatch } from "../app/store";
+
+import { loginSuccess } from "../features/auth/authSlice";
 
 const LoginForm = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [loggedInStudent, setLoggedInStudent] = useState<any>(null);
-  
-  const initialValues = {
+
+  const dispatch = useDispatch<AppDispatch>();
+
+  const navigate = useNavigate();
+
+  const initialValues: LoginPayload = {
     email: "",
     password: "",
   };
@@ -25,23 +36,29 @@ const LoginForm = () => {
       .required("Password is required"),
   });
 
-  const handleSubmit = async (values: typeof initialValues) => {
+  const handleSubmit = async (values: LoginPayload) => {
     try {
       setError("");
       setSuccessMessage("");
       setLoading(true);
 
-      // Encrypting login values
-      const encryptedPayload = encryptData(values);
+      const encryptedPayload = {
+        email: encryptField(values.email),
 
-      const response = await api.post("/login", {
-        encryptedData: encryptedPayload,
-      });
+        password: encryptField(values.password),
+      };
 
-      // Decrypt response values
-      const decryptedStudent = decryptData(response.data.encryptedData);
+      const response = await api.post("/login", encryptedPayload);
 
-      setLoggedInStudent(decryptedStudent);
+      dispatch(
+        loginSuccess({
+          token: response.data.token,
+
+          studentId: response.data.studentId,
+        }),
+      );
+
+      navigate("/students");
 
       setSuccessMessage(response.data.message);
     } catch (error: any) {
@@ -52,7 +69,7 @@ const LoginForm = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-5 bg-gray-100">
+    <div className="min-h-screen flex flex-col items-center justify-center p-5 bg-gray-100">
       <div className="bg-white shadow-2xl rounded-2xl w-full max-w-md p-8">
         <h2 className="text-3xl font-bold text-center text-blue-600 mb-6">
           Student Login
@@ -75,68 +92,96 @@ const LoginForm = () => {
           validationSchema={validationSchema}
           onSubmit={handleSubmit}
         >
-          <Form className="space-y-5">
-            <div>
-              <Field
-                type="email"
-                name="email"
-                placeholder="Enter Email"
-                autoComplete="off"
-                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+          {({ errors, submitCount }) => {
+            const hasErrors = Object.keys(errors).length > 0;
 
-              <ErrorMessage
-                name="email"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
-            </div>
-            <div>
-              <Field
-                type="password"
-                name="password"
-                placeholder="Enter Password"
-                autoComplete="off"
-                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+            return (
+              <Form className="space-y-5">
+                <div>
+                  <Field
+                    type="email"
+                    name="email"
+                    placeholder="Enter Email"
+                    autoComplete="off"
+                    className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
 
-              <ErrorMessage
-                name="password"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-lg"
-            >
-              {loading ? "Logging in..." : "Login"}
-            </button>
-          </Form>
+                  <ErrorMessage
+                    name="email"
+                    component="div"
+                    className="text-red-500 text-sm mt-1"
+                  />
+                </div>
+                <div>
+                  <Field
+                    type="password"
+                    name="password"
+                    placeholder="Enter Password"
+                    autoComplete="off"
+                    className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+
+                  <ErrorMessage
+                    name="password"
+                    component="div"
+                    className="text-red-500 text-sm mt-1"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full cursor-pointer bg-blue-600 hover:bg-blue-700 transition-all text-white font-semibold py-3 rounded-lg"
+                >
+                  {loading ? "Logging in..." : "Login"}
+                </button>
+                {submitCount > 0 && hasErrors && (
+                  <div
+                    className="mt-3 text-red-500 text-sm text-center animate-shake"
+                  >
+                    Please fill all required fields correctly.
+                  </div>
+                )}
+              </Form>
+            );
+          }}
         </Formik>
-
-        {loggedInStudent && (
-          <div className="mt-8 border-t pt-5">
-            <h3 className="text-xl font-bold text-green-600 mb-3">
-              Logged In Student
-            </h3>
-
-            <div className="space-y-2 text-gray-700">
-              <p>
-                <strong>Name:</strong> {loggedInStudent.fullName}
-              </p>
-
-              <p>
-                <strong>Email:</strong> {loggedInStudent.email}
-              </p>
-
-              <p>
-                <strong>Course:</strong> {loggedInStudent.courseEnrolled}
-              </p>
-            </div>
-          </div>
-        )}
+      </div>
+      <div className="flex items-center justify-center w-full my-6">
+        <span className="flex items-center gap-2 mx-4 text-sm font-medium text-gray-600">
+          Don't have an account?{" "}
+<button
+  type="button"
+  onClick={() => {
+    document
+      .getElementById("register")
+      ?.scrollIntoView({
+        behavior: "smooth",
+      });
+  }}
+  className="
+    font-bold
+    cursor-pointer
+    text-blue-500
+    hover:text-blue-700
+  "
+>
+  Register below
+</button>
+          <svg
+            xmlns="http://w3.org"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="2"
+            stroke="currentColor"
+            className="w-4 h-4 animate-[bounce_1s_infinite]"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19.5 13.5 12 21m0 0-7.5-7.5M12 21V3"
+            />
+          </svg>
+        </span>
       </div>
     </div>
   );

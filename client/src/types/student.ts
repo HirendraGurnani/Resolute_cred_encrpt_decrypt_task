@@ -1,3 +1,5 @@
+// student returned from backend
+
 export interface Student {
   _id?: string;
 
@@ -14,6 +16,19 @@ export interface Student {
   address: string;
 
   courseEnrolled: string;
+}
 
-  password?: string;
+// registration form values
+
+export interface RegisterStudentPayload
+  extends Student {
+  password: string;
+}
+
+// login payload
+
+export interface LoginPayload {
+  email: string;
+
+  password: string;
 }

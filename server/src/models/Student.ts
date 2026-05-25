@@ -1,25 +1,78 @@
-import mongoose, { Document, Schema } from "mongoose";
+import mongoose, {
+  Schema,
+  Document,
+} from "mongoose";
 
-export interface IStudent {
-  encryptedData: string;
+export interface IStudent
+  extends Document {
+  fullName: string;
+
+  email: string;
+
+  phoneNumber: string;
+
+  dateOfBirth: string;
+
+  gender: string;
+
+  address: string;
+
+  courseEnrolled: string;
+
   password: string;
-  createdAt?: Date;
-  updatedAt?: Date;
 }
 
-const StudentSchema = new Schema<IStudent>(
-  {
-    encryptedData: {
-      type: String,
-      required: true,
-    },
+const studentSchema =
+  new Schema<IStudent>(
+    {
+      fullName: {
+        type: String,
+        required: true,
+      },
 
-    password: {
-      type: String,
-      required: true,
+      email: {
+        type: String,
+        required: true,
+      },
+
+      phoneNumber: {
+        type: String,
+        required: true,
+      },
+
+      dateOfBirth: {
+        type: String,
+        required: true,
+      },
+
+      gender: {
+        type: String,
+        required: true,
+      },
+
+      address: {
+        type: String,
+        required: true,
+      },
+
+      courseEnrolled: {
+        type: String,
+        required: true,
+      },
+
+      password: {
+        type: String,
+        required: true,
+      },
     },
-  },
-  { timestamps: true } // ensure Mongoose sets createdAt/updatedAt
+    {
+      timestamps: true,
+    }
+  );
+
+const Student = mongoose.model<IStudent>(
+  "Student",
+  studentSchema
 );
 
-export default mongoose.model<IStudent>("Student", StudentSchema);
+export default Student;

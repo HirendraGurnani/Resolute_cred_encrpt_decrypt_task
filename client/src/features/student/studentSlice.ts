@@ -9,9 +9,6 @@ interface StudentState {
 
   loading: boolean;
 
-  error: string | null;
-
-  successMessage: string | null;
 }
 
 const initialState: StudentState = {
@@ -19,9 +16,6 @@ const initialState: StudentState = {
 
   loading: false,
 
-  error: null,
-
-  successMessage: null,
 };
 
 const studentSlice = createSlice({
@@ -30,45 +24,22 @@ const studentSlice = createSlice({
   initialState,
 
   reducers: {
-    setLoading: (
-      state,
-      action: PayloadAction<boolean>
-    ) => {
+    setLoading: (state, action: PayloadAction<boolean>) => {
       state.loading = action.payload;
     },
 
-    setStudents: (
-      state,
-      action: PayloadAction<Student[]>
-    ) => {
+    setStudents: (state, action: PayloadAction<Student[]>) => {
       state.students = action.payload;
     },
 
-    addStudent: (
-      state,
-      action: PayloadAction<Student>
-    ) => {
+    addStudent: (state, action: PayloadAction<Student>) => {
       state.students.push(action.payload);
     },
 
-    setError: (
-      state,
-      action: PayloadAction<string | null>
-    ) => {
-      state.error = action.payload;
-    },
-
-    setSuccessMessage: (
-      state,
-      action: PayloadAction<string | null>
-    ) => {
-      state.successMessage = action.payload;
-    },
-
-    clearMessages: (state) => {
-      state.error = null;
-
-      state.successMessage = null;
+    removeStudent: (state, action: PayloadAction<string>) => {
+      state.students = state.students.filter(
+        (student) => student._id !== action.payload,
+      );
     },
   },
 });
@@ -77,9 +48,7 @@ export const {
   setLoading,
   setStudents,
   addStudent,
-  setError,
-  setSuccessMessage,
-  clearMessages,
+  removeStudent,
 } = studentSlice.actions;
 
 export default studentSlice.reducer;

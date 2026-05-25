@@ -4,41 +4,41 @@ const FRONTEND_SECRET =
   import.meta.env
     .VITE_FRONTEND_SECRET;
 
-// Encrypting values before sending to backend
-export const encryptData = (
-  data: unknown
+// encrypting single field
+
+export const encryptField = (
+  value: string
 ): string => {
   try {
     return CryptoJS.AES.encrypt(
-      JSON.stringify(data),
+      value,
       FRONTEND_SECRET
     ).toString();
   } catch (error) {
     throw new Error(
-      "Frontend encryption failed"
+      "Field encryption failed"
     );
   }
 };
 
-// Decrypting backend response values
-export const decryptData = <T>(
-  encryptedData: string
-): T => {
+// decrypting single field
+
+export const decryptField = (
+  encryptedValue: string
+): string => {
   try {
-    const bytes = CryptoJS.AES.decrypt(
-      encryptedData,
-      FRONTEND_SECRET
+    const bytes =
+      CryptoJS.AES.decrypt(
+        encryptedValue,
+        FRONTEND_SECRET
+      );
+
+    return bytes.toString(
+      CryptoJS.enc.Utf8
     );
-
-    const decryptedData =
-      bytes.toString(CryptoJS.enc.Utf8);
-
-    return JSON.parse(
-      decryptedData
-    ) as T;
   } catch (error) {
     throw new Error(
-      "Frontend decryption failed"
+      "Field decryption failed"
     );
   }
 };

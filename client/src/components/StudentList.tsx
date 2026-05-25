@@ -1,22 +1,23 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import api from "../services/api";
-import { decryptData, encryptData } from "../utils/crypto";
+import { decryptField, encryptField } from "../utils/crypto";
 import type { Student } from "../types/student";
 import type { AppDispatch, RootState } from "../app/store";
+import { useNavigate } from "react-router-dom";
+import { logout } from "../features/auth/authSlice";
 
 import {
   setStudents,
   setLoading,
-  setError,
-  setSuccessMessage,
-  clearMessages,
+  removeStudent,
 } from "../features/student/studentSlice";
 
 const StudentList = () => {
+  const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
 
-  const { students, loading, error, successMessage } = useSelector(
+  const { students, loading } = useSelector(
     (state: RootState) => state.student,
   );
 
@@ -24,7 +25,15 @@ const StudentList = () => {
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
+  const [error, setError] = useState("");
+
+  const [successMessage, setSuccessMessage] = useState("");
+
   const [studentToDelete, setStudentToDelete] = useState<string | null>(null);
+
+  const [updateLoading, setUpdateLoading] = useState(false);
+
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const [editFormData, setEditFormData] = useState<Student>({
     fullName: "",
@@ -35,29 +44,48 @@ const StudentList = () => {
     address: "",
     courseEnrolled: "",
   });
+  const token = localStorage.getItem("token");
 
   // Getting all students
   const fetchStudents = async () => {
     try {
+      if (!token) {
+        return;
+      }
+
       dispatch(setLoading(true));
 
       const response = await api.get("/students");
 
-      console.log("Raw API Response:", response.data);
+      const decryptedStudents = response.data.students.map((student: any) => ({
+        _id: student._id,
 
-      const decryptedStudents = response.data.students.map((student: any) => {
-        const decryptedData = decryptData<Student>(student.encryptedData);
-        return {
-          _id: student._id,
-          ...decryptedData,
-        };
-      });
+        fullName: decryptField(student.fullName),
+
+        email: decryptField(student.email),
+
+        phoneNumber: decryptField(student.phoneNumber),
+
+        dateOfBirth: decryptField(student.dateOfBirth),
+
+        gender: decryptField(student.gender),
+
+        address: decryptField(student.address),
+
+        courseEnrolled: decryptField(student.courseEnrolled),
+      }));
 
       dispatch(setStudents(decryptedStudents));
     } catch (error: any) {
-      dispatch(
-        setError(error?.response?.data?.message || "Failed to fetch students"),
-      );
+      console.error(error);
+
+      if (error.response?.status === 401) {
+        dispatch(logout());
+
+        navigate("/");
+      }
+
+      setError("Failed to fetch students");
     } finally {
       dispatch(setLoading(false));
     }
@@ -67,40 +95,101 @@ const StudentList = () => {
     fetchStudents();
   }, []);
 
-  useEffect(() => {
-  if (successMessage) {
-    const timer = setTimeout(() => {
-      dispatch(clearMessages());
-    }, 10000);
+  // for message timeout
 
-    return () => clearTimeout(timer);
-  }
-}, [successMessage, dispatch]);
+  useEffect(() => {
+    if (successMessage || error) {
+      const timer = setTimeout(() => {
+        setSuccessMessage("");
+
+        setError("");
+      }, 5000);
+
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage, error]);
 
   // Delete a student
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (studentId: string) => {
     try {
-      dispatch(clearMessages());
+      // delete request
+      setDeleteLoading(true);
+      const response = await api.delete(`/student/${studentId}`);
 
-      dispatch(setLoading(true));
+      // update redux state
 
-      const response = await api.delete(`/student/${id}`);
+      dispatch(removeStudent(studentId));
 
-      dispatch(setSuccessMessage(response.data.message));
+      //success message
+      setSuccessMessage(response.data.message);
 
-      fetchStudents();
+      //close modal
+
+      setDeleteModalOpen(false);
+
+      setStudentToDelete(null);
+
+      // logout after deleting your account
+
+      const loggedInStudentId = localStorage.getItem("studentId");
+
+      if (loggedInStudentId === studentId) {
+        dispatch(logout());
+
+        navigate("/");
+      }
     } catch (error: any) {
-      dispatch(setError(error?.response?.data?.message || "Delete failed"));
+      console.error(error);
+
+      // unauthorized
+
+      if (error.response?.status === 401) {
+        dispatch(logout());
+
+        navigate("/");
+      }
+
+      // display error message
+      setError(error.response?.data?.message || "Delete failed");
+
+      // close modal
+
+      setDeleteModalOpen(false);
+
+      setStudentToDelete(null);
     } finally {
-      dispatch(setLoading(false));
+      setDeleteLoading(false);
     }
+  };
+
+  // Delete Confirmation
+  const confirmDelete = async () => {
+    if (!studentToDelete) {
+      return;
+    }
+
+    await handleDelete(studentToDelete);
   };
 
   // Editing a student detail
   const handleEditClick = (student: Student) => {
     setEditingStudentId(student._id || "");
 
-    setEditFormData(student);
+    setEditFormData({
+      fullName: student.fullName,
+
+      email: student.email,
+
+      phoneNumber: student.phoneNumber,
+
+      dateOfBirth: student.dateOfBirth,
+
+      gender: student.gender,
+
+      address: student.address,
+
+      courseEnrolled: student.courseEnrolled,
+    });
   };
 
   // Handle input change
@@ -116,39 +205,64 @@ const StudentList = () => {
   // updating a student detail
   const handleUpdate = async () => {
     try {
-      dispatch(clearMessages());
-
       dispatch(setLoading(true));
 
-      const encryptedPayload = encryptData(editFormData);
+      const encryptedPayload = {
+        fullName: encryptField(editFormData.fullName),
 
-      const response = await api.put(`/student/${editingStudentId}`, {
-        encryptedData: encryptedPayload,
-      });
+        email: encryptField(editFormData.email),
 
-      dispatch(setSuccessMessage(response.data.message));
+        phoneNumber: encryptField(editFormData.phoneNumber),
+
+        dateOfBirth: encryptField(editFormData.dateOfBirth),
+
+        gender: encryptField(editFormData.gender),
+
+        address: encryptField(editFormData.address),
+
+        courseEnrolled: encryptField(editFormData.courseEnrolled),
+      };
+      setUpdateLoading(true);
+
+      const response = await api.put(
+        `/student/${editingStudentId}`,
+        encryptedPayload,
+      );
+      setSuccessMessage(response.data.message);
 
       setEditingStudentId(null);
 
-      fetchStudents();
+      dispatch(
+        setStudents(
+          students.map((student) =>
+            student._id === editingStudentId
+              ? {
+                  ...student,
+
+                  ...editFormData,
+                }
+              : student,
+          ),
+        ),
+      );
     } catch (error: any) {
-      dispatch(setError(error?.response?.data?.message || "Update failed"));
+      if (error.response?.status === 401) {
+        dispatch(logout());
+
+        navigate("/");
+      }
+      setError(error?.response?.data?.message || "Update failed");
     } finally {
       dispatch(setLoading(false));
+      setUpdateLoading(false);
     }
   };
 
-  const confirmDelete = async () => {
-    if (!studentToDelete) {
-      return;
-    }
+  const loggedInStudentId = localStorage.getItem("studentId");
 
-    await handleDelete(studentToDelete);
-
-    setDeleteModalOpen(false);
-
-    setStudentToDelete(null);
-  };
+  if (loading) {
+    return <div className="text-center py-10">Loading students...</div>;
+  }
 
   return (
     <div className="max-w-7xl mx-auto p-5">
@@ -223,14 +337,15 @@ const StudentList = () => {
                   <div className="flex gap-3">
                     <button
                       onClick={handleUpdate}
-                      className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
+                      disabled={updateLoading}
+                      className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg cursor-pointer"
                     >
-                      Save
+                      {updateLoading ? "Updating..." : "Save Changes"}
                     </button>
 
                     <button
                       onClick={() => setEditingStudentId(null)}
-                      className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg"
+                      className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -269,25 +384,26 @@ const StudentList = () => {
                     <b>Address: </b>
                     {student.address}
                   </p>
+                  {loggedInStudentId === student._id && (
+                    <div className="flex gap-3 mt-5">
+                      <button
+                        onClick={() => handleEditClick(student)}
+                        className="bg-blue-600 cursor-pointer hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
+                      >
+                        Edit
+                      </button>
 
-                  <div className="flex gap-3 mt-5">
-                    <button
-                      onClick={() => handleEditClick(student)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg"
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setStudentToDelete(student._id || "");
-                        setDeleteModalOpen(true);
-                      }}
-                      className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg"
-                    >
-                      Delete
-                    </button>
-                  </div>
+                      <button
+                        onClick={() => {
+                          setStudentToDelete(student._id || "");
+                          setDeleteModalOpen(true);
+                        }}
+                        className="bg-red-600 cursor-pointer hover:bg-red-700 text-white px-4 py-2 rounded-lg"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -313,16 +429,17 @@ const StudentList = () => {
 
                   setStudentToDelete(null);
                 }}
-                className="bg-gray-300 hover:bg-gray-400 px-5 py-2 rounded-lg"
+                className="bg-gray-300 hover:bg-gray-400 px-5 py-2 rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
 
               <button
                 onClick={confirmDelete}
-                className="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg"
+                disabled={deleteLoading}
+                className="bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg cursor-pointer"
               >
-                Delete
+                {deleteLoading ? "Deleting..." : "Confirm Delete"}
               </button>
             </div>
           </div>

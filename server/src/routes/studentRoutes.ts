@@ -7,21 +7,39 @@ import {
   updateStudent,
   deleteStudent,
 } from "../controllers/studentController";
+
+import {
+  authenticateUser,
+} from "../middleware/authMiddleware";
+
 const router = express.Router();
 
-// sign up the student
-router.post("/register", registerStudent);
+router.post(
+  "/register",
+  registerStudent
+);
 
-// sign in the student
-router.post("/login", loginStudent)
+router.post(
+  "/login",
+  loginStudent
+);
 
-// provide all the students' details to frontend
-router.get("/students", getStudents);
+router.get(
+  "/students",
+  authenticateUser,
+  getStudents
+);
 
-// update details of a student
-router.put("/student/:id", updateStudent);
+router.put(
+  "/student/:id",
+  authenticateUser,
+  updateStudent
+);
 
-// delete details of a student
-router.delete("/student/:id", deleteStudent);
+router.delete(
+  "/student/:id",
+  authenticateUser,
+  deleteStudent
+);
 
 export default router;
